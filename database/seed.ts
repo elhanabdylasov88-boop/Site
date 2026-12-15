@@ -1,4 +1,4 @@
-import type { ClubDetails, Coach, Slot } from '../shared/schedule.ts'
+import { overlaps, type ClubDetails, type Coach, type Slot } from '../shared/schedule.ts'
 
 export const coaches: Coach[] = [
   [
@@ -271,3 +271,21 @@ export const students = [
   name,
   grade: 8 + (index % 3) + ' «' + (index % 2 ? 'Б' : 'А') + '»',
 }))
+
+export const welcome = 'Вы записаны на дзюдо. Занятия в зале единоборств по понедельникам, средам и пятницам.'
+
+export function initialGroups() {
+  const assigned = students.map(() => [] as ClubDetails[])
+  return clubs.map(({ count, joined, ...club }) => {
+    const members: number[] = []
+    for (const [index, student] of students.entries()) {
+      if (index === 0 && !joined) continue
+      if (assigned[index].some((c) => c.slots.some((a) => club.slots.some((b) => overlaps(a, b))))) continue
+      assigned[index].push(club)
+      members.push(student.id)
+      if (members.length === count) break
+    }
+    if (members.length < count) throw new Error('Не удалось заполнить группу ' + club.name)
+    return { club, members }
+  })
+}

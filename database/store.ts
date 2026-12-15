@@ -1,13 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
-import { clubs, coaches, students } from './seed.ts'
-import {
-  overlaps,
-  type Club,
-  type ClubDetails,
-  type Coach,
-  type Student,
-  type Notice,
-} from '../shared/schedule.ts'
+import { initialGroups, coaches, students, welcome } from './seed.ts'
+import { type Club, type ClubDetails, type Coach, type Student, type Notice } from '../shared/schedule.ts'
 
 export function transaction<T>(db: DatabaseSync, fn: () => T): T {
   db.exec('BEGIN IMMEDIATE')
@@ -65,20 +58,11 @@ export function openDatabase(path: string) {
         c.email,
       )
     }
-    const assigned = students.map(() => [] as ClubDetails[])
-    for (const { count, joined, ...club } of clubs) {
+    for (const { club, members } of initialGroups()) {
       const id = insertClub(db, club)
-      let remaining = count
-      for (const [index, student] of students.entries()) {
-        if (index === 0 && !joined) continue
-        if (assigned[index].some((c) => c.slots.some((a) => club.slots.some((b) => overlaps(a, b))))) continue
-        assigned[index].push(club)
-        db.prepare('INSERT INTO enrollments VALUES (?,?)').run(student.id, id)
-        if (--remaining === 0) break
-      }
-      if (remaining) throw new Error('Не удалось заполнить группу ' + club.name)
+      for (const member of members) db.prepare('INSERT INTO enrollments VALUES (?,?)').run(member, id)
     }
-    notify(db, 1, 'Вы записаны на дзюдо. Занятия в зале единоборств по понедельникам, средам и пятницам.')
+    notify(db, 1, welcome)
   })
   return db
 }

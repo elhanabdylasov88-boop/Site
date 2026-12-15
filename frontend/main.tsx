@@ -266,7 +266,7 @@ function App({ student, changeStudent }: { student: number; changeStudent: (id: 
     <>
       <header>
         <div className="brand">
-          <img alt="" src="/wave.png" />
+          <img alt="" src={import.meta.env.BASE_URL + 'wave.png'} />
           KutClub
         </div>
         <div className="subtitle">Школьные кружки</div>
@@ -557,15 +557,20 @@ function App({ student, changeStudent }: { student: number; changeStudent: (id: 
   )
 }
 
+const profileKey =
+  import.meta.env.MODE === 'pages'
+    ? 'kutclub-student:' + new URL('.', location.href).pathname
+    : 'kutclub-student'
+
 function School() {
-  const [student, setStudent] = useState(Number(localStorage.getItem('kutclub-student')) || 1)
+  const [student, setStudent] = useState(Number(localStorage.getItem(profileKey)) || 1)
   return (
     <MotionConfig reducedMotion="user" transition={spring}>
       <App
         key={student}
         student={student}
         changeStudent={(id) => {
-          localStorage.setItem('kutclub-student', String(id))
+          localStorage.setItem(profileKey, String(id))
           setStudent(id)
         }}
       />

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Snapshot } from '../shared/schedule'
 
+const pagesKey = import.meta.env.MODE === 'pages' ? 'kutclub-v1:' + new URL('.', location.href).pathname : ''
+
 export async function request<T>(
   student: number,
   admin: boolean,
@@ -8,6 +10,10 @@ export async function request<T>(
   method = 'GET',
   data?: unknown,
 ): Promise<T> {
+  if (pagesKey) {
+    const { pagesRequest } = await import('./pages')
+    return pagesRequest<T>(pagesKey, student, admin, route, method, data)
+  }
   const response = await fetch('/api/' + route, {
     method,
     headers: {
@@ -43,6 +49,17 @@ export function useSchool(student: number, announce: (message: string) => void) 
     }
   }, [student, announce])
   useEffect(() => {
+    if (pagesKey) {
+      const sync = (event: StorageEvent) => {
+        if (event.key === pagesKey || event.key === null) refresh()
+      }
+      window.addEventListener('storage', sync)
+      refresh()
+      return () => {
+        version.current++
+        window.removeEventListener('storage', sync)
+      }
+    }
     const events = new EventSource('/api/events')
     // Keep the planner usable if a proxy buffers server-sent events.
     let poll: number | undefined
